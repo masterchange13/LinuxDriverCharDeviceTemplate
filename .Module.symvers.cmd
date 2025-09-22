@@ -1,0 +1,1 @@
+savedcmd_/home/mao/linux/TestCharDevice/Module.symvers :=  scripts/mod/modpost -M -m -a      -o /home/mao/linux/TestCharDevice/Module.symvers -T /home/mao/linux/TestCharDevice/modules.order -i Module.symvers -e 

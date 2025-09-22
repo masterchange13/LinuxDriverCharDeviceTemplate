@@ -1,0 +1,1 @@
+savedcmd_/home/mao/linux/TestCharDevice/testDevice.mod := printf '%s\n'   testDevice.o | awk '!x[$$0]++ { print("/home/mao/linux/TestCharDevice/"$$0) }' > /home/mao/linux/TestCharDevice/testDevice.mod
