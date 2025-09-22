@@ -2,6 +2,7 @@
 #include <linux/kernel.h>
 #include <linux/cdev.h>
 #include <linux/uaccess.h>
+#include <linux/device.h>
 
 #define MAJOR_NUMBER 200
 // #define mine;
@@ -19,6 +20,12 @@ char device_buf[BUF_SIZE]; // 数据缓冲区
 
 // 驱动注册相关参数
 struct cdev my_dev;
+
+// 自动生成设备文件
+#define DEVICE_NAME "test_device"  // 设备名称
+#define CLASS_NAME "test_class"  // 设备类名称
+struct class *test_class;  // 设备类指针
+struct device *test_device;  // 设备实例指针
 
 /* 打开设备 */
 static int chrtest_open(struct inode *inode, struct file *filp)
@@ -89,9 +96,28 @@ static int __init test_init(void)
     ret = cdev_add(&my_dev, dev_num, count);
     if (ret < 0)
     {
-
+        printk(KERN_ERR "Failed to add cdev\n");
         unregister_chrdev_region(dev_num, count);
         return ret;
+    }
+
+    // 3. 创建设备类（在/sys/class/下）
+    test_class = class_create(CLASS_NAME);
+    if (IS_ERR(test_class)) {  // 检查类创建是否失败
+        printk(KERN_ERR "Failed to create class\n");
+        cdev_del(&my_dev);
+        unregister_chrdev_region(dev_num, count);
+        return PTR_ERR(test_class);  // 返回错误码
+    }
+
+    // 4. 创建设备文件（自动在/dev/下生成）
+    test_device = device_create(test_class, NULL, dev_num, NULL, DEVICE_NAME);
+    if (IS_ERR(test_device)) {  // 检查设备创建是否失败
+        printk(KERN_ERR "Failed to create device\n");
+        class_destroy(test_class);  // 清理类
+        cdev_del(&my_dev);
+        unregister_chrdev_region(dev_num, count);
+        return PTR_ERR(test_device);
     }
 
     return 0;
@@ -99,10 +125,15 @@ static int __init test_init(void)
 
 static void __exit test_exit(void)
 {
+    // 按与初始化相反的顺序释放资源
+    device_destroy(test_class, dev_num);  // 销毁设备文件
+    class_destroy(test_class);            // 销毁设备类
+
     // 1. 从内核中移除字符设备
     cdev_del(&my_dev);
     // 2. 释放设备号
     unregister_chrdev_region(dev_num, count);
+    printk(KERN_INFO "test driver unloaded\n");
 }
 
 module_init(test_init);
@@ -110,3 +141,4 @@ module_exit(test_exit);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("master change");
+MODULE_DESCRIPTION("Auto-create device file example");
